@@ -1,0 +1,257 @@
+/* ============================================ */
+/* IDLE — broken robot breathing                 */
+/* ============================================ */
+
+.workshop-robot .robot.broken {
+  animation: broken-breathe 3s ease-in-out infinite;
+}
+@keyframes broken-breathe {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%      { transform: translateY(4px) rotate(1deg); }
+}
+
+/* Belly drop zone pulses to invite dragging */
+.robot.broken .robot-belly {
+  animation: belly-pulse 2s ease-in-out infinite;
+}
+@keyframes belly-pulse {
+  0%, 100% { stroke-opacity: 0.4; }
+  50%      { stroke-opacity: 1; }
+}
+
+/* ============================================ */
+/* GEAR DROP — satisfying click-in               */
+/* ============================================ */
+
+.gear-mini {
+  animation: gear-land 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes gear-land {
+  0%   { transform: scale(2) rotate(-90deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.robot-stage.drag-over .robot-belly {
+  animation: belly-glow 0.4s ease-in-out infinite;
+}
+@keyframes belly-glow {
+  0%, 100% { stroke: #ffd54f; }
+  50%      { stroke: #fff; stroke-width: 5; }
+}
+
+/* ============================================ */
+/* CORRECT ANSWER — robot comes alive            */
+/* ============================================ */
+
+.workshop-robot.fixed .robot {
+  animation: robot-fixed 1.5s ease-out forwards;
+}
+@keyframes robot-fixed {
+  0%   { filter: grayscale(0.9) brightness(0.85); transform: scale(1); }
+  20%  { filter: grayscale(0.5) brightness(1.0); transform: scale(1.05); }
+  40%  { filter: grayscale(0) brightness(1.1);  transform: scale(0.98) rotate(-3deg); }
+  60%  { filter: none; transform: scale(1.04) rotate(3deg); }
+  80%  { transform: scale(0.99) rotate(-2deg); }
+  100% { filter: none; transform: scale(1) rotate(0); }
+}
+
+.workshop-robot.fixed .robot-eye {
+  animation: eyes-wake 1.5s ease-out forwards;
+}
+@keyframes eyes-wake {
+  0%   { transform: translateY(3px) scaleY(0.4); fill: #888; }
+  30%  { transform: translateY(0) scaleY(1.3); fill: #fff; }
+  50%  { transform: scaleY(0.9); }
+  100% { transform: scaleY(1); fill: #fff; filter: drop-shadow(0 0 4px #fff); }
+}
+
+/* ============================================ */
+/* WRONG ANSWER — gentle head shake              */
+/* ============================================ */
+
+.workshop-robot.wrong .robot {
+  animation: robot-wrong 0.5s ease-in-out;
+}
+@keyframes robot-wrong {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-8px) rotate(-2deg); }
+  40%      { transform: translateX(8px) rotate(2deg); }
+  60%      { transform: translateX(-5px) rotate(-1deg); }
+  80%      { transform: translateX(5px) rotate(1deg); }
+}
+
+/* ============================================ */
+/* REWARD SCREEN                                 */
+/* ============================================ */
+
+body[data-screen="reward"] .reward-burst > svg {
+  animation: rays-spin 4s linear infinite;
+}
+@keyframes rays-spin {
+  from { transform: rotate(0); }
+  to   { transform: rotate(360deg); }
+}
+
+body[data-screen="reward"] .reward-part {
+  animation: part-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes part-pop {
+  0%   { transform: scale(0) rotate(-180deg); opacity: 0; }
+  60%  { transform: scale(1.15) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+body[data-screen="reward"] .reward-content {
+  animation: reward-fade-in 0.3s ease-out;
+}
+@keyframes reward-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ============================================ */
+/* ROCKET LAUNCH SEQUENCE                        */
+/* Phases controlled by classes on .space:       */
+/*   .phase-walk   (0-1s)   pilot walks to rocket*/
+/*   .phase-board  (1-2s)   climbs in, door shuts*/
+/*   .phase-count  (2-4s)   countdown 3-2-1      */
+/*   .phase-launch (4-6s)   blast off!           */
+/* ============================================ */
+
+/* Stars twinkle always */
+.star {
+  animation: twinkle 2s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; }
+  50%      { opacity: 1; }
+}
+
+/* Phase: walk */
+.space.phase-walk .rocket-pilot {
+  animation: pilot-walk 1s ease-in-out forwards;
+}
+@keyframes pilot-walk {
+  0%   { left: -180px; transform: translateY(0); }
+  25%  { transform: translateY(-6px); }
+  50%  { transform: translateY(0); }
+  75%  { transform: translateY(-6px); }
+  100% { left: 55px; transform: translateY(0); }
+}
+
+/* Phase: board — pilot shrinks into window, door closes */
+.space.phase-board .rocket-pilot {
+  left: 55px;
+  animation: pilot-board 1s ease-in forwards;
+}
+@keyframes pilot-board {
+  0%   { transform: scale(1) translateY(0); opacity: 1; }
+  100% { transform: scale(0.2) translate(40px, -200px); opacity: 0; }
+}
+
+.space.phase-board .rocket-door {
+  animation: door-close 0.6s 0.4s ease-out forwards;
+  transform-origin: 42px 165px; /* left edge of door in SVG coords */
+}
+@keyframes door-close {
+  0%   { transform: scaleX(1); }
+  50%  { transform: scaleX(0.1); }
+  100% { transform: scaleX(1); fill: #a93226; }
+}
+
+/* Phase: countdown — rocket rumbles */
+.space.phase-count .rocket-assembly {
+  animation: rocket-rumble 0.15s linear infinite;
+}
+@keyframes rocket-rumble {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  25%      { transform: translateX(calc(-50% - 2px)) translateY(1px); }
+  75%      { transform: translateX(calc(-50% + 2px)) translateY(-1px); }
+}
+
+.countdown.tick {
+  animation: count-tick 0.7s ease-out;
+}
+@keyframes count-tick {
+  0%   { opacity: 0; transform: scale(2); }
+  30%  { opacity: 1; transform: scale(1); }
+  80%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.8); }
+}
+
+/* Phase: launch — everything goes */
+.space.phase-launch .rocket-assembly {
+  animation: rocket-blast 2s cubic-bezier(0.5, 0, 1, 0.5) forwards;
+}
+@keyframes rocket-blast {
+  0%   { transform: translateX(-50%) translateY(0); }
+  10%  { transform: translateX(calc(-50% - 4px)) translateY(-20px); }
+  20%  { transform: translateX(calc(-50% + 4px)) translateY(-60px); }
+  100% { transform: translateX(-50%) translateY(-1400px); }
+}
+
+.space.phase-launch .rocket-flame {
+  animation: flame-roar 2s ease-out forwards;
+}
+@keyframes flame-roar {
+  0%   { height: 0; opacity: 0; }
+  15%  { height: 120px; opacity: 1; }
+  100% { height: 180px; opacity: 1; }
+}
+
+.space.phase-launch {
+  animation: screen-shake 0.5s linear 3;
+}
+@keyframes screen-shake {
+  0%, 100% { transform: translate(0, 0); }
+  10%  { transform: translate(-6px, -4px); }
+  20%  { transform: translate(5px, 3px); }
+  30%  { transform: translate(-4px, 5px); }
+  40%  { transform: translate(6px, -3px); }
+  50%  { transform: translate(-5px, 4px); }
+  60%  { transform: translate(4px, -5px); }
+  70%  { transform: translate(-3px, 3px); }
+  80%  { transform: translate(5px, -4px); }
+  90%  { transform: translate(-4px, 2px); }
+}
+
+.space.phase-launch .stars .star {
+  animation: stars-streak 2s linear forwards;
+}
+@keyframes stars-streak {
+  0%   { transform: translateY(0); height: 3px; }
+  100% { transform: translateY(800px); height: 40px; opacity: 0.6; }
+}
+
+/* ============================================ */
+/* SCREEN TRANSITIONS                            */
+/* ============================================ */
+
+#screen-workshop,
+#screen-garage {
+  animation: screen-enter 0.3s ease-out;
+}
+@keyframes screen-enter {
+  from { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ============================================ */
+/* START SCREEN                                  */
+/* ============================================ */
+
+.start-robot {
+  animation: start-bob 2.5s ease-in-out infinite;
+}
+@keyframes start-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-12px) rotate(2deg); }
+}
+
+.btn-huge {
+  animation: btn-pulse 2s ease-in-out infinite;
+}
+@keyframes btn-pulse {
+  0%, 100% { box-shadow: 0 12px 40px rgba(0,0,0,0.2), 0 0 0 0 rgba(255,255,255,0.8); }
+  50%      { box-shadow: 0 12px 40px rgba(0,0,0,0.2), 0 0 0 20px rgba(255,255,255,0); }
+}
