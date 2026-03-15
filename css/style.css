@@ -119,6 +119,11 @@ body[data-screen="reward"] #screen-workshop {
   flex-shrink: 0;
 }
 
+.header-left {
+  display: flex;
+  gap: 12px;
+}
+
 .btn-icon {
   width: 72px;
   height: 72px;
@@ -158,8 +163,8 @@ body[data-screen="reward"] #screen-workshop {
 }
 
 .workshop-robot {
-  width: 200px;
-  height: 260px;
+  width: 250px;
+  height: 325px;
   position: relative;
 }
 .workshop-robot svg {
@@ -168,17 +173,17 @@ body[data-screen="reward"] #screen-workshop {
   overflow: visible;
 }
 
-/* Belly drop zone — positioned over the SVG belly rect (x=60,y=110,w=80,h=60 in 200×260 viewBox) */
+/* Belly drop zone — positioned over the SVG belly rect.
+   Parent is .robot-stage (flex-centers the robot), so 50%/50% = robot center.
+   SVG viewBox 200×260 → 250×325 container (1.25×). Belly rect x=62 y=108 w=76 h=56:
+   center (100,136) vs container center (100,130) → y-offset 6px × 1.25 = 7.5px. */
 .belly-gears {
   position: absolute;
   left: 50%;
   top: 50%;
-  /* viewBox 200×260, container 200×260px → 1:1.
-     Belly rect in SVG: x=62 y=108 w=76 h=56 → center (100, 136).
-     Container center: (100, 130). Offset: (0, +6px) */
-  transform: translate(-50%, calc(-50% + 6px));
-  width: 76px;
-  height: 56px;
+  transform: translate(-50%, calc(-50% + 7.5px));
+  width: 95px;    /* 76 × 1.25 */
+  height: 70px;   /* 56 × 1.25 */
   display: flex;
   flex-wrap: wrap;
   align-content: center;
@@ -189,8 +194,8 @@ body[data-screen="reward"] #screen-workshop {
 }
 
 .belly-gears .gear-mini {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   pointer-events: none;
 }
 
@@ -198,13 +203,13 @@ body[data-screen="reward"] #screen-workshop {
    pointer events ON, overlay grows and spills slightly outside the belly
    outline (fine — robot is "overloaded"). */
 .mode-sub .belly-gears {
-  width: 120px;
-  height: 90px;
+  width: 150px;   /* 120 × 1.25 — overflows belly outline, that's the point */
+  height: 112px;  /*  90 × 1.25 */
   pointer-events: auto;
 }
 .mode-sub .gear-mini {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   pointer-events: auto;
   touch-action: none;
   cursor: pointer;
@@ -291,8 +296,8 @@ body[data-screen="reward"] #screen-workshop {
 }
 
 .gear {
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   touch-action: none;
   cursor: grab;
   transition: opacity 0.2s;
@@ -346,6 +351,55 @@ body[data-screen="reward"] #screen-workshop {
   background: #2ecc71;
   color: #fff;
 }
+
+/* --- Handwriting mode --- */
+
+.handwrite-panel { display: none; }
+.mode-handwrite .answer-row { display: none; }
+.mode-handwrite .handwrite-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 24px 24px;
+  flex-shrink: 0;
+}
+
+#hw-canvas {
+  background: #fff;
+  border-radius: 28px;              /* match .btn-answer */
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  touch-action: none;
+  max-width: 100%;
+}
+
+.hw-controls {
+  display: flex;
+  gap: 24px;
+}
+
+.btn-hw {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  transition: transform 0.1s;
+}
+.btn-hw:active { transform: scale(0.9); }
+.btn-hw-clear { background: #ecf0f1; color: #7f8c8d; }
+.btn-hw-submit { background: #2ecc71; color: #fff; }
+.btn-hw-submit:disabled,
+.btn-hw-submit.loading { opacity: 0.5; }
+
+/* Mode toggle: show the icon for the mode you'd switch TO. */
+#btn-mode-toggle .icon-handwrite { display: none; }
+#btn-mode-toggle[data-mode="multiselect"] .icon-multiselect { display: none; }
+#btn-mode-toggle[data-mode="multiselect"] .icon-handwrite { display: block; }
+#btn-mode-toggle[data-mode="handwrite"] .icon-handwrite { display: none; }
+#btn-mode-toggle[data-mode="handwrite"] .icon-multiselect { display: block; }
 
 /* ============================================ */
 /* REWARD OVERLAY                                */

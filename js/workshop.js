@@ -13,6 +13,7 @@ import { generateProblem, recordResult, maxRarityForLevel } from './difficulty.j
 import { randomBrokenRobot, buildRobotSVG, randomPart, HEADS, BODIES, ARMS, LEGS } from './robots.js';
 import { sounds } from './audio.js';
 import { addPart } from './storage.js';
+import { initHandwriting, setExpectedDigits, clearHandwriting, ensureModelLoaded } from './handwriting.js';
 
 // Gear SVG used for both draggable gears and the mini ones that land in belly.
 const GEAR_SVG = `<svg viewBox="0 0 40 40">
@@ -54,6 +55,7 @@ export function initWorkshop(state, cb) {
   callbacks = cb;
 
   el = {
+    screen:    document.getElementById('screen-workshop'),
     robot:     document.getElementById('workshop-robot'),
     belly:     document.getElementById('belly-gears'),
     stage:     document.querySelector('.robot-stage'),
@@ -63,12 +65,49 @@ export function initWorkshop(state, cb) {
     numB:      document.getElementById('num-b'),
     operator:  document.getElementById('operator'),
     answers:   [...document.querySelectorAll('.btn-answer')],
+    hwCanvas:  document.getElementById('hw-canvas'),
+    hwClear:   document.getElementById('hw-clear'),
+    hwSubmit:  document.getElementById('hw-submit'),
+    modeToggle: document.getElementById('btn-mode-toggle'),
   };
 
   // Wire answer buttons once — their labels change per-problem.
   el.answers.forEach(btn => {
     btn.addEventListener('pointerup', () => onAnswerTap(btn));
   });
+
+  // Wire handwriting surface.
+  initHandwriting({
+    canvas: el.hwCanvas,
+    clearBtn: el.hwClear,
+    submitBtn: el.hwSubmit,
+    onSubmit: (value) => {
+      if (value === null) return;
+      submitAnswer(value);
+      // Wrong answer in handwrite mode: clear the canvas so Jonas can retry.
+      // (Correct → locked, next problem clears it anyway.)
+      if (value !== currentProblem.answer) clearHandwriting();
+    },
+    onLoading: (loading) => {
+      el.hwSubmit.classList.toggle('loading', loading);
+    },
+  });
+
+  // Mode toggle.
+  el.modeToggle.addEventListener('pointerup', toggleAnswerMode);
+  applyAnswerMode(gameState.answerMode);
+}
+
+function applyAnswerMode(mode) {
+  el.screen.classList.toggle('mode-handwrite', mode === 'handwrite');
+  el.modeToggle.dataset.mode = mode;
+  if (mode === 'handwrite') ensureModelLoaded();   // warm up on switch
+}
+
+function toggleAnswerMode() {
+  gameState.answerMode = gameState.answerMode === 'handwrite' ? 'multiselect' : 'handwrite';
+  applyAnswerMode(gameState.answerMode);
+  callbacks.save();
 }
 
 export function startNewProblem() {
@@ -80,6 +119,9 @@ export function startNewProblem() {
   renderRobot();
   renderProblem();
   renderAnswers();
+
+  setExpectedDigits(currentProblem.answer >= 10 ? 2 : 1);
+  clearHandwriting();
 }
 
 // ===================================================================
@@ -120,7 +162,7 @@ function renderProblem() {
 
   // If showDots is false (level 5+), shrink gears to be less of a crutch
   // but still draggable.
-  const scale = showDots ? '40px' : '28px';
+  const scale = showDots ? '50px' : '35px';
   [...el.gearsA.children, ...el.gearsB.children].forEach(g => {
     g.style.width = scale;
     g.style.height = scale;
@@ -236,22 +278,30 @@ function dropGearIntoBelly(gear) {
 // Answer handling
 // ===================================================================
 
-function onAnswerTap(btn) {
+// Shared sink — both button taps and handwriting submit land here.
+function submitAnswer(value) {
   if (locked) return;
-  if (btn.classList.contains('disabled')) return;
-
-  const isCorrect = btn.dataset.correct === '1';
-
-  if (isCorrect) {
+  if (value === currentProblem.answer) {
     locked = true;
-    btn.classList.add('correct');
     sounds.correct();
     onCorrect();
   } else {
-    btn.classList.add('disabled');
     sounds.wrong();
     onWrong();
   }
+}
+
+function onAnswerTap(btn) {
+  if (locked || btn.classList.contains('disabled')) return;
+
+  const value = Number(btn.dataset.value);
+  // Button-specific visual feedback (handwriting has its own).
+  if (value === currentProblem.answer) {
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('disabled');
+  }
+  submitAnswer(value);
 }
 
 function onWrong() {

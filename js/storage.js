@@ -23,6 +23,7 @@ const DEFAULT_STATE = {
     color: '#4ECDC4',
   },
   lastProblem: null,
+  answerMode: 'multiselect',    // 'multiselect' | 'handwrite'
 };
 
 // structuredClone is native in Safari 15.4+ (2022) — fine for a 2026 iPad.
@@ -43,7 +44,10 @@ export function load() {
     const parsed = JSON.parse(raw);
     // Minimal sanity check — if someone put garbage at our key, bail.
     if (parsed == null || typeof parsed !== 'object') return freshDefault();
-    return parsed;
+    // Shallow-merge over defaults so new top-level keys (added in later
+    // versions) get backfilled. Nested objects like partsOwned are taken
+    // wholesale from the save — we don't want defaults clobbering earned parts.
+    return { ...freshDefault(), ...parsed };
   } catch {
     // Private-browsing quota, SecurityError, SyntaxError — all the same to us.
     return freshDefault();

@@ -9,12 +9,17 @@ import { buildRobotSVG, COLORS } from './robots.js';
 import { initWorkshop, startNewProblem } from './workshop.js';
 import { initGarage, refreshGarage } from './garage.js';
 import { initRocket, playRocketSequence } from './rocket.js';
+import { ensureModelLoaded } from './handwriting.js';
 
 // -------------------------------------------------------------------
 // Global state — loaded from localStorage, mutated by screens, saved
 // on every meaningful change.
 // -------------------------------------------------------------------
 const state = storage.load();
+
+// If handwriting was the stored mode, warm the model during the start-screen
+// wait so the first problem isn't blocked on a CDN fetch. Fire-and-forget.
+if (state.answerMode === 'handwrite') ensureModelLoaded();
 
 // Screen router: just flip the body attribute, CSS does the rest.
 function goTo(screen) {
@@ -81,12 +86,34 @@ initGarage(state, {
 
 initRocket();
 
-// Garage nav
-document.getElementById('btn-garage').addEventListener('pointerup', () => {
-  audio.sounds.robotBeep();
-  refreshGarage();
-  goTo('garage');
-});
+// Garage nav — short tap opens garage; 2s long-press (parent-only) offers reset.
+{
+  const garageBtn = document.getElementById('btn-garage');
+  let holdTimer = null;
+  let heldLongEnough = false;
+
+  garageBtn.addEventListener('pointerdown', () => {
+    heldLongEnough = false;
+    holdTimer = setTimeout(() => {
+      heldLongEnough = true;
+      navigator.vibrate?.(50);   // haptic hint (no-op on iPad, free elsewhere)
+      if (confirm('Reset all progress? Jonas goes back to level 1 and loses all earned parts.')) {
+        storage.reset();
+        location.reload();       // fresh state loads via storage.load() on boot
+      }
+    }, 2000);
+  });
+
+  garageBtn.addEventListener('pointerup', () => {
+    clearTimeout(holdTimer);
+    if (heldLongEnough) return;   // the hold already handled it
+    audio.sounds.robotBeep();
+    refreshGarage();
+    goTo('garage');
+  });
+
+  garageBtn.addEventListener('pointercancel', () => clearTimeout(holdTimer));
+}
 document.getElementById('btn-back').addEventListener('pointerup', () => {
   audio.sounds.robotBeep();
   // Update start-screen robot too, so next session shows the new build
@@ -101,5 +128,5 @@ document.getElementById('fixed-count').textContent = state.robotsFixedTotal;
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('touchmove', e => {
   // Allow only if it's a gear being dragged (handled via pointer events)
-  if (!e.target.closest('.gear')) e.preventDefault();
+  if (!e.target.closest('.gear, #hw-canvas')) e.preventDefault();
 }, { passive: false });
