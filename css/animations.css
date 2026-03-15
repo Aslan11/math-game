@@ -31,6 +31,31 @@
   100% { transform: scale(1) rotate(0); opacity: 1; }
 }
 
+/* Subtraction: tap a belly gear → it springs out at a random angle.
+   --pop-x / --pop-y set per-gear by JS. Stays "gone" via forwards. */
+.gear-mini.popped {
+  animation: gear-pop 0.5s cubic-bezier(0.34, 1.3, 0.64, 1) forwards;
+}
+@keyframes gear-pop {
+  0%   { transform: translate(0, 0) scale(1) rotate(0); opacity: 1; }
+  40%  { transform: translate(calc(var(--pop-x) * 0.5), calc(var(--pop-y) * 0.7)) scale(1.4) rotate(180deg); opacity: 1; }
+  100% { transform: translate(var(--pop-x), var(--pop-y)) scale(0.3) rotate(540deg); opacity: 0; }
+}
+
+/* Subtraction idle: overloaded gears jitter slightly, begging to be removed.
+   Staggered delays via nth-child so they don't pulse in unison. */
+.mode-sub .gear-mini:not(.popped) {
+  animation: gear-land 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+             gear-jitter 1.2s ease-in-out infinite;
+}
+.mode-sub .gear-mini:nth-child(2n) { animation-delay: 0s, 0.3s; }
+.mode-sub .gear-mini:nth-child(3n) { animation-delay: 0s, 0.6s; }
+@keyframes gear-jitter {
+  0%, 100% { transform: rotate(0); }
+  25%      { transform: rotate(-8deg); }
+  75%      { transform: rotate(8deg); }
+}
+
 .robot-stage.drag-over .robot-belly {
   animation: belly-glow 0.4s ease-in-out infinite;
 }

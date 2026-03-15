@@ -194,6 +194,30 @@ body[data-screen="reward"] #screen-workshop {
   pointer-events: none;
 }
 
+/* Subtraction mode: belly gears are the interaction. Bigger tap targets,
+   pointer events ON, overlay grows and spills slightly outside the belly
+   outline (fine — robot is "overloaded"). */
+.mode-sub .belly-gears {
+  width: 120px;
+  height: 90px;
+  pointer-events: auto;
+}
+.mode-sub .gear-mini {
+  width: 26px;
+  height: 26px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+.mode-sub .gear-mini.popped {
+  pointer-events: none;
+}
+
+/* Red belly stroke in subtraction = "too full, help!" vs yellow "feed me" */
+.mode-sub .robot.broken .robot-belly {
+  stroke: #e74c3c;
+}
+
 /* SVG robot states */
 .robot.broken {
   filter: grayscale(0.9) brightness(0.85);

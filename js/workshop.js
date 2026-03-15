@@ -61,6 +61,7 @@ export function initWorkshop(state, cb) {
     gearsB:    document.getElementById('gears-b'),
     numA:      document.getElementById('num-a'),
     numB:      document.getElementById('num-b'),
+    operator:  document.getElementById('operator'),
     answers:   [...document.querySelectorAll('.btn-answer')],
   };
 
@@ -74,7 +75,7 @@ export function startNewProblem() {
   locked = false;
 
   currentProblem = generateProblem(gameState.level, gameState.lastProblem);
-  gameState.lastProblem = { a: currentProblem.a, b: currentProblem.b };
+  gameState.lastProblem = { a: currentProblem.a, b: currentProblem.b, op: currentProblem.op };
 
   renderRobot();
   renderProblem();
@@ -95,16 +96,25 @@ function renderRobot() {
 }
 
 function renderProblem() {
-  const { a, b, showDots } = currentProblem;
+  const { a, b, op, showDots } = currentProblem;
 
   el.numA.textContent = a;
   el.numB.textContent = b;
-
-  // Gears double as counting dots. At higher levels (showDots=false) we
-  // still render them — dragging is the fun part — but they're smaller
-  // via CSS if we wanted. For now: always render, they're the Pencil toy.
+  el.operator.textContent = op === '-' ? '−' : '+';   // U+2212 minus, reads better than hyphen
   el.gearsA.innerHTML = '';
   el.gearsB.innerHTML = '';
+
+  if (op === '-') {
+    // Subtraction: robot is overloaded. Belly starts with `a` gears already
+    // stuck inside — tap them to pop them out, count what's left.
+    // No draggable groups in the problem row; numbers speak for themselves.
+    el.stage.classList.add('mode-sub');
+    for (let i = 0; i < a; i++) el.belly.appendChild(makePoppableGear());
+    return;
+  }
+
+  // Addition: robot is empty. Drag gears from both groups into belly, count the pile.
+  el.stage.classList.remove('mode-sub');
   for (let i = 0; i < a; i++) el.gearsA.appendChild(makeGear());
   for (let i = 0; i < b; i++) el.gearsB.appendChild(makeGear());
 
@@ -137,6 +147,23 @@ function makeGear() {
   gear.innerHTML = GEAR_SVG;
 
   gear.addEventListener('pointerdown', onGearDown);
+  return gear;
+}
+
+// Subtraction-mode belly gear: tap to eject. "Take away" made physical.
+function makePoppableGear() {
+  const gear = document.createElement('div');
+  gear.className = 'gear-mini poppable';
+  gear.innerHTML = GEAR_SVG;
+
+  gear.addEventListener('pointerup', () => {
+    if (locked || gear.classList.contains('popped')) return;
+    gear.classList.add('popped');
+    // Random escape angle — makes each pop feel a little different.
+    gear.style.setProperty('--pop-x', (Math.random() * 160 - 80) + 'px');
+    gear.style.setProperty('--pop-y', (Math.random() * -60 - 80) + 'px');
+    sounds.gearClick();
+  });
   return gear;
 }
 

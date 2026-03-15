@@ -1,14 +1,16 @@
 // difficulty.js — adaptive addition engine for a 4.5-year-old
 // vanilla ES module, no deps, target: iPad Safari
 
+// subChance: probability a problem is subtraction. 0 until L3 so addition
+// gets solid first; ramps to 50/50 by L6.
 const LEVELS = [
-  { maxSum: 3,  maxOperand: 2,  showDots: true  },  // L1: 1+1, 1+2, 2+1
-  { maxSum: 5,  maxOperand: 4,  showDots: true  },  // L2
-  { maxSum: 7,  maxOperand: 5,  showDots: true  },  // L3
-  { maxSum: 10, maxOperand: 9,  showDots: true  },  // L4
-  { maxSum: 12, maxOperand: 9,  showDots: false },  // L5: crossing 10!
-  { maxSum: 15, maxOperand: 9,  showDots: false },  // L6
-  { maxSum: 20, maxOperand: 10, showDots: false },  // L7
+  { maxSum: 3,  maxOperand: 2,  showDots: true,  subChance: 0    },  // L1: 1+1, 1+2, 2+1
+  { maxSum: 5,  maxOperand: 4,  showDots: true,  subChance: 0    },  // L2
+  { maxSum: 7,  maxOperand: 5,  showDots: true,  subChance: 0.25 },  // L3: subtraction enters
+  { maxSum: 10, maxOperand: 9,  showDots: true,  subChance: 0.35 },  // L4
+  { maxSum: 12, maxOperand: 9,  showDots: false, subChance: 0.4  },  // L5: crossing 10!
+  { maxSum: 15, maxOperand: 9,  showDots: false, subChance: 0.5  },  // L6
+  { maxSum: 20, maxOperand: 10, showDots: false, subChance: 0.5  },  // L7
 ];
 
 // ---------------------------------------------------------------------------
@@ -63,29 +65,37 @@ function pickDistractors(answer) {
 // ---------------------------------------------------------------------------
 
 /**
- * Generate one addition problem for the given level.
+ * Generate one problem for the given level.
  * @param {number} level              1-7, 1-indexed
- * @param {{a:number,b:number}|null} lastProblem  avoid exact repeat if possible
- * @returns {{a:number, b:number, answer:number, showDots:boolean, choices:number[]}}
+ * @param {{a:number,b:number,op:string}|null} lastProblem  avoid exact repeat
+ * @returns {{a, b, op:'+'|'-', answer, showDots, choices}}
+ *
+ * Subtraction is an addition problem shown backwards: roll (x, y) with
+ * x+y=sum, then present as sum−y=x. Same number pool, same constraints,
+ * answer is always ≥1, minuend is always ≤ maxSum. No new edge cases.
  */
 export function generateProblem(level, lastProblem) {
   const cfg = LEVELS[level - 1];
+  const op = Math.random() < cfg.subChance ? '-' : '+';
 
-  // Roll operands; retry if we land on the exact same (a,b) as last time.
+  // Roll operands; retry if we land on the exact same (a,b,op) as last time.
   // Cap retries so tiny pools (L1 has only 3 pairs) can't loop forever.
-  let a, b;
+  let a, b, answer;
   for (let tries = 0; tries < 10; tries++) {
-    ({ a, b } = rollOperands(cfg));
+    const roll = rollOperands(cfg);
+    if (op === '+') {
+      a = roll.a; b = roll.b; answer = a + b;
+    } else {
+      a = roll.a + roll.b; b = roll.b; answer = roll.a;   // a − b = answer
+    }
     if (!lastProblem) break;
-    if (a !== lastProblem.a || b !== lastProblem.b) break;
-    // else: same as last, roll again
+    if (a !== lastProblem.a || b !== lastProblem.b || op !== lastProblem.op) break;
   }
 
-  const answer = a + b;
   const [d1, d2] = pickDistractors(answer);
   const choices = shuffle([answer, d1, d2]);
 
-  return { a, b, answer, showDots: cfg.showDots, choices };
+  return { a, b, op, answer, showDots: cfg.showDots, choices };
 }
 
 /**
